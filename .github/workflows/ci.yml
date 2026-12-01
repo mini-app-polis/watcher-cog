@@ -1,14 +1,14 @@
 name: CI
 
-# The canonical pipeline's stages, from mini-app-polis/.github at its current
-# major (that repository's README, "The canonical pipeline"), with this
+# The canonical pipeline, from mini-app-polis/.github at its current major
+# (that repository's README, "The canonical pipeline"), with this
 # repository's inputs: python-service, deployed as one AWS Lambda. Every
 # stage is a job of this one run, so the run's graph shows every stage of a
 # commit with its result.
 #
-# The Lambda is the production function and there is no development one, so
-# deploy and verify run on main only, after the release; on dev a commit is
-# tested and built.
+# The Lambda is the production function and there is no development one,
+# so no lambda-function-name-development is passed: on dev a commit is
+# tested and built, and deploy and verify skip development and say so.
 on:
   push:
     branches: [main, dev]
@@ -18,23 +18,21 @@ permissions:
   contents: read
 
 jobs:
-  # lint, unit, integration, contract and security, and `test`, the gate
-  # over them.
-  stages:
-    uses: mini-app-polis/.github/.github/workflows/stages-test.yml@v3
+  # The pipeline's stages ask for these, and GitHub checks a reusable
+  # workflow's permissions before any job's `if`; each stage is granted
+  # only its own.
+  pipeline:
     permissions:
-      contents: read
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+      packages: write
+      statuses: write
+    uses: mini-app-polis/.github/.github/workflows/pipeline.yml@v3
     with:
       profile: python-service
       python-version: "3.14"
-
-  build:
-    needs: stages
-    uses: mini-app-polis/.github/.github/workflows/stages-build.yml@v3
-    permissions:
-      contents: read
-    with:
-      profile: python-service
       # These match the function declared in mini-app-polis/infra; the
       # deploy refuses an artifact built for anything else.
       lambda-handler: watcher_cog.handler.lambda_handler
@@ -43,94 +41,9 @@ jobs:
       # guard checks imports only, instead of probing with an SQS record,
       # which would run a real tick.
       lambda-trigger: schedule
-      python-version: "3.14"
-
-  evaluate-pre:
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    permissions: {}
-    uses: mini-app-polis/.github/.github/workflows/stages-evaluate.yml@v3
-    with:
-      phase: pre-release
-      sha: ${{ github.sha }}
-    secrets:
-      api-key: ${{ secrets.CI_VALIDATOR_API_KEY }}
-
-  release:
-    needs: [build, evaluate-pre]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-    uses: mini-app-polis/.github/.github/workflows/release.yml@v3
-    with:
-      artifact-name: ${{ needs.build.outputs.artifact-name }}
-      artifact-digest: ${{ needs.build.outputs.artifact-digest }}
-    # main takes changes only by pull request; the release pushes its
-    # version commit and tag as the promote App, the ruleset's bypass.
-    secrets:
-      app-client-id: ${{ secrets.PROMOTE_APP_CLIENT_ID }}
-      app-private-key: ${{ secrets.PROMOTE_APP_PRIVATE_KEY }}
-
-  deploy:
-    needs: [build, release]
-    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && needs.release.outputs.published == 'true'
-    permissions:
-      contents: read
-      id-token: write
-      packages: write
-    uses: mini-app-polis/.github/.github/workflows/stages-deploy.yml@v3
-    with:
-      profile: python-service
-      environment: production
-      version: ${{ needs.release.outputs.version }}
-      artifact-name: ${{ needs.build.outputs.artifact-name }}
-      artifact-digest: ${{ needs.build.outputs.artifact-digest }}
-      lambda-handler: watcher_cog.handler.lambda_handler
-      lambda-architecture: arm64
-      lambda-trigger: schedule
-      python-version: "3.14"
       aws-role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
       aws-region: ${{ vars.AWS_REGION }}
       lambda-function-name: ${{ vars.AWS_FUNCTION_NAME }}
-
-  verify:
-    needs: [build, release, deploy]
-    if: always() && needs.deploy.result == 'success'
-    permissions:
-      contents: read
-      statuses: write
-      packages: read
-      id-token: write
-    uses: mini-app-polis/.github/.github/workflows/stages-verify.yml@v3
-    with:
-      profile: python-service
-      environment: production
-      version: ${{ needs.deploy.outputs.deployed-version || needs.release.outputs.version }}
-      build-version: ${{ needs.build.outputs.version }}
-      sha: ${{ needs.release.outputs.sha }}
-      artifact-name: ${{ needs.build.outputs.artifact-name }}
-      artifact-digest: ${{ needs.build.outputs.artifact-digest }}
-      lambda-handler: watcher_cog.handler.lambda_handler
-      aws-role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-      aws-region: ${{ vars.AWS_REGION }}
-      lambda-function-name: ${{ vars.AWS_FUNCTION_NAME }}
-    secrets:
-      discord-webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL_ERRORS }}
-
-  evaluate-post:
-    needs: [release, verify]
-    # Skipped with its reason when nothing was published; otherwise only
-    # after verify passed.
-    if: always() && needs.release.result == 'success' && (needs.release.outputs.published != 'true' || needs.verify.result == 'success')
-    permissions: {}
-    uses: mini-app-polis/.github/.github/workflows/stages-evaluate.yml@v3
-    with:
-      phase: post-release
-      published: ${{ needs.release.outputs.published }}
-      version: ${{ needs.release.outputs.version }}
-      tag: ${{ needs.release.outputs.tag }}
-      sha: ${{ needs.release.outputs.sha }}
-    secrets:
-      api-key: ${{ secrets.CI_VALIDATOR_API_KEY }}
+    # The promote App's credentials for the release, the evaluation key and
+    # the errors channel's webhook, which the pipeline passes to its stages.
+    secrets: inherit
