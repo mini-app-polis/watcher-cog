@@ -1,4 +1,14 @@
 name: CI
+
+# The canonical pipeline's stages, from mini-app-polis/.github at its current
+# major (that repository's README, "The canonical pipeline"), with this
+# repository's inputs: python-service, deployed as one AWS Lambda. Every
+# stage is a job of this one run, so the run's graph shows every stage of a
+# commit with its result.
+#
+# The Lambda is the production function and there is no development one, so
+# deploy and verify run on main only, after the release; on dev a commit is
+# tested and built.
 on:
   push:
     branches: [main, dev]
@@ -7,87 +17,120 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  # Delegates to the fleet's shared security workflow: gitleaks over
-  # full history, pip-audit against the resolved dependency set, semgrep,
-  # and a CycloneDX SBOM retained as a build artifact. The steps live in
-  # mini-app-polis/.github so the pinned tool versions and the gating
-  # decisions are in one place; see that repo's README for the inputs.
-  security:
-    uses: mini-app-polis/.github/.github/workflows/security.yml@v3
+  # lint, unit, integration, contract and security, and `test`, the gate
+  # over them.
+  stages:
+    uses: mini-app-polis/.github/.github/workflows/stages-test.yml@v3
+    permissions:
+      contents: read
     with:
-      language: python
-      package-manager: uv
+      profile: python-service
+      python-version: "3.14"
 
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-      # CD-020. `uv sync` without --locked silently re-resolves when the
-      # lockfile and pyproject.toml disagree, so a stale lock passes CI and
-      # then fails the deploy, where `uv sync --locked` refuses the drift.
-      # Checked here because this is where the failure is cheap to fix.
-      - name: Verify the lockfile matches pyproject
-        run: uv lock --check
+  build:
+    needs: stages
+    uses: mini-app-polis/.github/.github/workflows/stages-build.yml@v3
+    permissions:
+      contents: read
+    with:
+      profile: python-service
+      # These match the function declared in mini-app-polis/infra; the
+      # deploy refuses an artifact built for anything else.
+      lambda-handler: watcher_cog.handler.lambda_handler
+      lambda-architecture: arm64
+      # Invoked by an EventBridge schedule, not a queue: the zip's startup
+      # guard checks imports only, instead of probing with an SQS record,
+      # which would run a real tick.
+      lambda-trigger: schedule
+      python-version: "3.14"
 
-      - run: uv sync
-      - run: uv run ruff check src tests
-      - run: uv run ruff format --check src tests
-      # TEST-012. mypy was never run here, so nothing said the repo had
-      # never been typechecked.
-      - run: uv run mypy src/
-      - run: uv run pytest --cov=watcher_cog --cov-report=term-missing
+  evaluate-pre:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions: {}
+    uses: mini-app-polis/.github/.github/workflows/stages-evaluate.yml@v3
+    with:
+      phase: pre-release
+      sha: ${{ github.sha }}
+    secrets:
+      api-key: ${{ secrets.CI_VALIDATOR_API_KEY }}
 
   release:
-    name: Release
-    needs: [test, security]
+    needs: [build, evaluate-pre]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: write
       issues: write
       pull-requests: write
-    # VER-006: semantic-release and its plugins from the fleet's shared lockfile.
     uses: mini-app-polis/.github/.github/workflows/release.yml@v3
-
-  # The function is deployed here, as a job, rather than by a workflow's own
-  # trigger: a release published with GITHUB_TOKEN starts no workflows, so
-  # `on: release` would never fire and the Lambda would drift behind main.
-  deploy:
-    needs: release
-    if: needs.release.outputs.tag != ''
-    permissions:
-      id-token: write
-      contents: read
-    uses: mini-app-polis/.github/.github/workflows/lambda-deploy.yml@v3
     with:
-      ref: ${{ needs.release.outputs.tag }}
-      # These three match the function declared in mini-app-polis/infra;
-      # the deploy refuses a function whose architecture differs.
-      handler: watcher_cog.handler.lambda_handler
-      architecture: arm64
-      # Invoked by an EventBridge schedule, not a queue: the deploy's
-      # startup guard checks imports only, instead of probing with an SQS
-      # record — which would run a real tick.
-      trigger: schedule
-      python-version: "3.14"
-      role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-      region: ${{ vars.AWS_REGION }}
-      function-name: ${{ vars.AWS_FUNCTION_NAME }}
+      artifact-name: ${{ needs.build.outputs.artifact-name }}
+      artifact-digest: ${{ needs.build.outputs.artifact-digest }}
+    # main takes changes only by pull request; the release pushes its
+    # version commit and tag as the promote App, the ruleset's bypass.
+    secrets:
+      app-client-id: ${{ secrets.PROMOTE_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.PROMOTE_APP_PRIVATE_KEY }}
 
-  # Conformance is graded on every push to main once CI passes, before the
-  # release (CD-031), so a promotion that cuts no release (docs or chore
-  # commits only) is graded too. Nothing waits for the answer: the job
-  # reports whether the request landed, never what was found.
-  evaluate:
-    needs: [test, security]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    uses: mini-app-polis/.github/.github/workflows/evaluate.yml@v3
+  deploy:
+    needs: [build, release]
+    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && needs.release.outputs.published == 'true'
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    uses: mini-app-polis/.github/.github/workflows/stages-deploy.yml@v3
+    with:
+      profile: python-service
+      environment: production
+      version: ${{ needs.release.outputs.version }}
+      artifact-name: ${{ needs.build.outputs.artifact-name }}
+      artifact-digest: ${{ needs.build.outputs.artifact-digest }}
+      lambda-handler: watcher_cog.handler.lambda_handler
+      lambda-architecture: arm64
+      lambda-trigger: schedule
+      python-version: "3.14"
+      aws-role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      aws-region: ${{ vars.AWS_REGION }}
+      lambda-function-name: ${{ vars.AWS_FUNCTION_NAME }}
+
+  verify:
+    needs: [build, release, deploy]
+    if: always() && needs.deploy.result == 'success'
+    permissions:
+      contents: read
+      statuses: write
+      packages: read
+      id-token: write
+    uses: mini-app-polis/.github/.github/workflows/stages-verify.yml@v3
+    with:
+      profile: python-service
+      environment: production
+      version: ${{ needs.deploy.outputs.deployed-version || needs.release.outputs.version }}
+      build-version: ${{ needs.build.outputs.version }}
+      sha: ${{ needs.release.outputs.sha }}
+      artifact-name: ${{ needs.build.outputs.artifact-name }}
+      artifact-digest: ${{ needs.build.outputs.artifact-digest }}
+      lambda-handler: watcher_cog.handler.lambda_handler
+      aws-role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      aws-region: ${{ vars.AWS_REGION }}
+      lambda-function-name: ${{ vars.AWS_FUNCTION_NAME }}
+    secrets:
+      discord-webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL_ERRORS }}
+
+  evaluate-post:
+    needs: [release, verify]
+    # Skipped with its reason when nothing was published; otherwise only
+    # after verify passed.
+    if: always() && needs.release.result == 'success' && (needs.release.outputs.published != 'true' || needs.verify.result == 'success')
+    permissions: {}
+    uses: mini-app-polis/.github/.github/workflows/stages-evaluate.yml@v3
+    with:
+      phase: post-release
+      published: ${{ needs.release.outputs.published }}
+      version: ${{ needs.release.outputs.version }}
+      tag: ${{ needs.release.outputs.tag }}
+      sha: ${{ needs.release.outputs.sha }}
     secrets:
       api-key: ${{ secrets.CI_VALIDATOR_API_KEY }}
