@@ -91,7 +91,7 @@ what it would have asked for without starting any work.
 
 ## Deployment
 
-The function, its schedule, its error alarm and its deploy role are declared in `mini-app-polis/infra`. This repository owns only the code, and CI deploys it on each release with the shared `lambda-deploy.yml`. The handler is `watcher_cog.handler.lambda_handler`.
+The function, its schedule, its error alarm and its deploy role are declared in `mini-app-polis/infra`. This repository owns only the code. CI is the canonical pipeline from `mini-app-polis/.github` (`.github/workflows/ci.yml`): every commit is tested and built into one Lambda zip, and on `main` that zip is released, deployed to the function in the `production` environment and verified. There is no development function, so a commit on `dev` is tested and built but not deployed. A stage that failed is recovered by re-running it in the same run ("Re-run failed jobs"), which deploys the same zip. The handler is `watcher_cog.handler.lambda_handler`.
 
 `python -m watcher_cog.main` without `--once` runs the same tick every minute, for exercising the loop by hand.
 
