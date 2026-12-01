@@ -1,3 +1,15 @@
+# [1.29.0](https://github.com/mini-app-polis/watcher-cog/compare/v1.28.6...v1.29.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.14.4 ([3aa03f3](https://github.com/mini-app-polis/watcher-cog/commit/3aa03f3d5f8563554d2ad261c6fb83f2e67a5c47))
+
+
+### Features
+
+* **ci:** move onto the canonical pipeline's stages ([f999d98](https://github.com/mini-app-polis/watcher-cog/commit/f999d98f85d1dd2be0542b1c9ffbdf596cc1625f))
+
 ## [1.28.6](https://github.com/mini-app-polis/watcher-cog/compare/v1.28.5...v1.28.6) (2026-11-23)
 
 
