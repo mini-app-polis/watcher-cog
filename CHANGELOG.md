@@ -1,3 +1,10 @@
+## [1.29.1](https://github.com/mini-app-polis/watcher-cog/compare/v1.29.0...v1.29.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* treat a Drive listing timeout as unreachable, not a Sentry issue ([7bb7aa3](https://github.com/mini-app-polis/watcher-cog/commit/7bb7aa351e4ecb36583f3bae004888488e3d22b3))
+
 # [1.29.0](https://github.com/mini-app-polis/watcher-cog/compare/v1.28.6...v1.29.0) (2026-12-01)
 
 
