@@ -63,6 +63,17 @@ class ApiUnreachable(CheckFailed):
     """
 
 
+class DriveUnreachable(CheckFailed):
+    """The folder could not be listed because Drive timed out.
+
+    A read that hangs past its socket timeout, or a listing whose retries
+    the run deadline cut short. Like :class:`ApiUnreachable`, not a bug
+    here: the next tick lists again, so this is logged and not sent to
+    Sentry, and it still fails the tick so a lasting outage reaches the
+    error alarm.
+    """
+
+
 def _file_ref(config: WatcherConfig, file: DriveFile) -> dict[str, str]:
     if config.drained_by_downstream:
         return {"id": file.id}
@@ -101,7 +112,11 @@ def check(config: WatcherConfig, deadline: float | None = None) -> Check:
     function's timeout. Asks not made are a failure, not a skip: the next
     tick makes them, but a folder that never fits in one tick has to show.
     """
-    files = drive_client.list_folder(config.folder_id)
+    try:
+        files = drive_client.list_folder(config.folder_id)
+    except TimeoutError as exc:
+        log.warning("[%s] Drive timed out: %s", config.name, exc)
+        raise DriveUnreachable(f"{config.name}: listing timed out: {exc}") from exc
     result = Check(watcher=config.name, files=len(files))
     errors: list[str] = []
     unreachable = 0

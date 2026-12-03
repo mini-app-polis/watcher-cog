@@ -106,6 +106,23 @@ def test_an_unreachable_api_fails_the_tick_without_a_sentry_issue(
     ping.assert_not_called()
 
 
+def test_a_drive_timeout_fails_the_tick_without_a_sentry_issue(
+    monkeypatch: pytest.MonkeyPatch, ping: MagicMock
+) -> None:
+    def check(config: WatcherConfig, deadline: float | None = None) -> watcher.Check:
+        raise watcher.DriveUnreachable(f"{config.name}: listing timed out")
+
+    monkeypatch.setattr(handler.watcher, "check", check)
+    capture = MagicMock()
+    monkeypatch.setattr(handler.sentry_sdk, "capture_exception", capture)
+
+    with pytest.raises(handler.TickFailed, match="DriveUnreachable"):
+        handler.lambda_handler({}, None)
+
+    capture.assert_not_called()
+    ping.assert_not_called()
+
+
 def test_each_tick_reloads_settings_and_applies_the_logging_level(
     monkeypatch: pytest.MonkeyPatch, ping: MagicMock, refresh: MagicMock
 ) -> None:

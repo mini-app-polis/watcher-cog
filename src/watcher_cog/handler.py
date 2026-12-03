@@ -92,7 +92,7 @@ def run_once(
     for config in configs:
         try:
             results.append(watcher.check(config, deadline=deadline))
-        except watcher.ApiUnreachable as exc:
+        except (watcher.ApiUnreachable, watcher.DriveUnreachable) as exc:
             # Logged by the check; not a Sentry issue. Still fails the tick.
             failures.append(f"{config.name}: {type(exc).__name__}: {exc}")
         except Exception as exc:  # noqa: BLE001 - one folder must not stop the rest
