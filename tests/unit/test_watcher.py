@@ -244,6 +244,16 @@ def test_a_drive_failure_propagates(monkeypatch: pytest.MonkeyPatch) -> None:
         watcher.check(_cfg())
 
 
+def test_a_drive_timeout_is_its_own_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    def hung(_: str) -> list:
+        raise TimeoutError("The read operation timed out")
+
+    monkeypatch.setattr(watcher.drive_client, "list_folder", hung)
+
+    with pytest.raises(watcher.DriveUnreachable, match="listing timed out"):
+        watcher.check(_cfg())
+
+
 def test_an_unreachable_api_is_its_own_failure(world: SimpleNamespace) -> None:
     world.files = [_file("a")]
     world.fire.side_effect = ApiUnavailable(404, "Application not found", "/v1/x/runs")
