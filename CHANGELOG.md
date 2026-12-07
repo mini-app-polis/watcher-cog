@@ -1,3 +1,16 @@
+## [1.29.3](https://github.com/mini-app-polis/watcher-cog/compare/v1.29.2...v1.29.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** bump httpx from 0.28.1 to 0.29.0 in the minor-and-patch group ([967a775](https://github.com/mini-app-polis/watcher-cog/commit/967a77515a4cd4ee3434340b7457bb63bdd74aaf))
+* **deps:** bump miniapppolis-common-utils to 9.15.0 ([3abbe86](https://github.com/mini-app-polis/watcher-cog/commit/3abbe86256baef8c2e9b27c12cd41d588fbed60e))
+* **deps:** bump miniapppolis-common-utils to 9.15.1 ([29cc93a](https://github.com/mini-app-polis/watcher-cog/commit/29cc93a7d4f46b74abbaffba53ef62216314e88b))
+* **deps:** bump miniapppolis-common-utils to 9.16.0 ([7ad943f](https://github.com/mini-app-polis/watcher-cog/commit/7ad943f2013dcb54f61bf566413ab1ebb0a2c0ec))
+* **deps:** bump miniapppolis-common-utils to 9.16.1 ([5dea66a](https://github.com/mini-app-polis/watcher-cog/commit/5dea66a8433e86c57c0c0b857dc47f1e2ef8df6e))
+* **deps:** bump sentry-sdk from 2.75.0 to 3.0.1 in the majors group ([d0df32f](https://github.com/mini-app-polis/watcher-cog/commit/d0df32feb854a43b59403724a0cc36441cb88a43))
+* **deps:** patch vulnerable dependencies (filelock) ([a53df67](https://github.com/mini-app-polis/watcher-cog/commit/a53df6715dca487b4ed2f8ce3835ff29c3f05887))
+
 ## [1.29.2](https://github.com/mini-app-polis/watcher-cog/compare/v1.29.1...v1.29.2) (2026-12-03)
 
 
