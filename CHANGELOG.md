@@ -1,3 +1,12 @@
+## [1.29.7](https://github.com/mini-app-polis/watcher-cog/compare/v1.29.6...v1.29.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.18.1 ([3cfe9d7](https://github.com/mini-app-polis/watcher-cog/commit/3cfe9d765cfa59066cb96856db9108c8697f5203))
+* **deps:** bump miniapppolis-common-utils to 9.18.2 ([b2a0d44](https://github.com/mini-app-polis/watcher-cog/commit/b2a0d44a8a3989961f315fdf7b0874764e58cd83))
+* **deps:** bump sentry-sdk ([593e22c](https://github.com/mini-app-polis/watcher-cog/commit/593e22c13265ba603ee91f386f2edaa952bb600f))
+
 ## [1.29.6](https://github.com/mini-app-polis/watcher-cog/compare/v1.29.5...v1.29.6) (2026-12-12)
 
 
