@@ -653,16 +653,16 @@ wheels = [
 
 [[package]]
 name = "miniapppolis-common-utils"
-version = "9.18.2"
+version = "9.20.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/17/f7/22924bbc26bddc868c5d659ce61fc98e4cf2174662665e104b90ac25046a/miniapppolis_common_utils-9.18.2.tar.gz", hash = "sha256:e81dc32097d28e58692ca3c8d0bdb200292192ee7a5a748e73b38f012df56b6a", size = 535970, upload-time = "2026-12-14T19:43:28.94Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/58/ea/258b007d5e210fa7b58b5f0c0896b351157fdc4797f3be7bc44ade72be66/miniapppolis_common_utils-9.20.0.tar.gz", hash = "sha256:d5db99d55627543e4cba40cd7515d94a78af62db850021d0374b936715dfc781", size = 550157, upload-time = "2026-12-15T23:45:28.374Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/82/03/b50dab734fff096c82ec0a52759fdc6d87b7969bd3e491273612175ce7d5/miniapppolis_common_utils-9.18.2-py3-none-any.whl", hash = "sha256:c5bdb2fb93db0d1af7efbddff39e0ef28f99bff537471f9267f0eb30e59f2ad3", size = 269031, upload-time = "2026-12-14T19:43:27.517Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/2f/eb61e48b7b876abe86c34837724d64631a8c3580d40af81ecb76dc52fed9/miniapppolis_common_utils-9.20.0-py3-none-any.whl", hash = "sha256:35cc0f7c5235fcffc23bd3cf4cfd60fb8e63f5d475f8e9606042104aae36121a", size = 278889, upload-time = "2026-12-15T23:45:27.133Z" },
 ]
 
 [package.optional-dependencies]
