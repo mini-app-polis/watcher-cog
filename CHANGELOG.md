@@ -1,3 +1,15 @@
+# [1.30.0](https://github.com/mini-app-polis/watcher-cog/compare/v1.29.8...v1.30.0) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.25.0 ([d3aa49b](https://github.com/mini-app-polis/watcher-cog/commit/d3aa49bda8f6a545bd8492fd14f20c4c29141323))
+
+
+### Features
+
+* add a scheduled process-new-files job so the set sweep runs without an upload ([e6832b4](https://github.com/mini-app-polis/watcher-cog/commit/e6832b4a126f97a6655a2486dfa17c727d051433))
+
 ## [1.29.8](https://github.com/mini-app-polis/watcher-cog/compare/v1.29.7...v1.29.8) (2026-12-16)
 
 
