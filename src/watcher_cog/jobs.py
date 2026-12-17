@@ -65,6 +65,17 @@ JOBS: dict[str, Job] = {
         api_path="/v1/deejay/runs",
         parameters={"mode": "new-music"},
     ),
+    # deejay-cog's set sweep, asked for on a schedule as well as by the
+    # dj-sets watcher. The sweep's repair pass (the TIDAL backfill and
+    # missing playlists), the daily re-match, SwingStation publishing and
+    # the playlist snapshots run every sweep, new files or not, so they need
+    # a run even when no set has been uploaded. A sweep over an empty folder
+    # is an idle run.
+    "process-new-files": Job(
+        name="process-new-files",
+        api_path="/v1/deejay/runs",
+        parameters={"mode": "process-new-files"},
+    ),
     # The API's quiet sweep of its own faults: a 502, 503 or 504 Issue whose
     # route has gone SIGNAL_FAULT_QUIET_HOURS (the API's setting) without
     # the fault is commented and closed. A 500's Issue is never closed here.
