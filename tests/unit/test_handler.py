@@ -236,3 +236,29 @@ def test_the_deadline_leaves_room_for_one_ask_inside_the_timeout(
     handler.lambda_handler({"watcher": "a"}, context)
 
     assert deadlines == [100.0 + 50 - handler.DEADLINE_MARGIN_SECONDS]
+
+
+def test_a_settings_check_loads_settings_and_runs_nothing(
+    monkeypatch: pytest.MonkeyPatch, refresh: MagicMock, ping: MagicMock
+) -> None:
+    check = MagicMock()
+    monkeypatch.setattr(handler.watcher, "check", check)
+    run_job = MagicMock()
+    monkeypatch.setattr(handler.jobs, "run_job", run_job)
+
+    result = handler.lambda_handler({"check": "settings"}, None)
+
+    assert result == {"check": "settings", "loaded": True}
+    refresh.assert_called_once_with(refresh=True)
+    check.assert_not_called()
+    run_job.assert_not_called()
+    ping.assert_not_called()
+
+
+def test_a_failed_settings_load_fails_the_settings_check(
+    monkeypatch: pytest.MonkeyPatch, refresh: MagicMock
+) -> None:
+    refresh.side_effect = RuntimeError("missing parameter")
+
+    with pytest.raises(RuntimeError, match="missing parameter"):
+        handler.lambda_handler({"check": "settings"}, None)

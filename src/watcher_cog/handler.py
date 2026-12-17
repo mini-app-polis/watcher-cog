@@ -127,6 +127,12 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:  # no
     # parameter that has gone missing fails the tick, which the alarm sees.
     load_secrets(refresh=True)
     logger_mod.apply_level()
+    # The pipeline's release check in development: the settings loaded, and
+    # nothing else runs. No folder is read, nothing is queued and the
+    # heartbeat is not pinged, so a development function whose settings still
+    # match production's acts on nothing.
+    if (event or {}).get("check") == "settings":
+        return {"check": "settings", "loaded": True}
     job = (event or {}).get("job")
     if job:
         return {"job": job, **jobs.run_job(job)}
