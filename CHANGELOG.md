@@ -1,3 +1,15 @@
+# [1.31.0](https://github.com/mini-app-polis/watcher-cog/compare/v1.30.0...v1.31.0) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.25.1 ([e1519ab](https://github.com/mini-app-polis/watcher-cog/commit/e1519ab6f350b000185c10ed10e182613ece34eb))
+
+
+### Features
+
+* answer a settings check, and smoke-check the development function in a release check ([63d53e1](https://github.com/mini-app-polis/watcher-cog/commit/63d53e1094e9f2c0c811cf2ec7c7247d7a582276))
+
 # [1.30.0](https://github.com/mini-app-polis/watcher-cog/compare/v1.29.8...v1.30.0) (2026-12-17)
 
 
