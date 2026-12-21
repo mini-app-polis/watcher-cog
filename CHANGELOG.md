@@ -1,3 +1,9 @@
+## [1.31.6](https://github.com/mini-app-polis/watcher-cog/compare/v1.31.5...v1.31.6) (2026-12-21)
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.31.1 ([84ee631](https://github.com/mini-app-polis/watcher-cog/commit/84ee631a00da8eea6db4e8de973620404673857c))
+
 ## [1.31.5](https://github.com/mini-app-polis/watcher-cog/compare/v1.31.4...v1.31.5) (2026-12-21)
 
 ### Bug Fixes
