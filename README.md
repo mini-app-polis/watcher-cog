@@ -14,6 +14,7 @@ A scheduled function that watches Google Drive folders and asks api-kaianolevine
 - Reports to the runs channel when work was queued, and stays silent when every file was already claimed
 - Pings Healthchecks.io after every tick in which its folder was checked (one check across every watched folder)
 - Gives each ask one 10s attempt, and starts no new ask once one more would not fit inside the function's timeout — the next tick is the retry
+- Checks every minute that the public sites are answering (`site-check`, in `src/watcher_cog/sites.py`), and pings one Healthchecks.io check per site that did
 - Runs scheduled jobs: an invocation with `{"job": "<name>"}` asks the API for that job's run once and checks no folder. Each job has its own schedule in `mini-app-polis/infra`; `library-backfill` asks deejay-cog for its library job (scan, trash, identify, backfill, sync, duplicates); `library-reconcile` asks deejay-cog to reconcile linked library files with the catalog, settling the owner's approvals; `new-music-sweep` asks deejay-cog for a new-music run naming no file, so a file the music-uploads watcher already claimed (left past a run's cap, or moved back into the input folder) is still taken in; `process-new-files` asks deejay-cog for a set sweep with no new file, so its repair pass, daily re-match, SwingStation publishing and playlist snapshots run even when no set has been uploaded; `api-fault-quiet-sweep` asks the API to close its 502-504 fault Issues whose route has gone quiet (`POST /v1/signals/api-faults/quiet-sweep`)
 
 **What it does not do:**
@@ -102,12 +103,19 @@ The function, its schedule, its error alarm and its deploy role are declared in 
 | Signal | Tool | What it covers |
 |---|---|---|
 | Silence | Healthchecks.io (1-minute period, 5-minute grace) | Nothing is invoking the function, or every folder's tick is failing. Every folder pings the one check, so it cannot see one folder failing |
+| A site not answering | Healthchecks.io, one check per site (1-minute period, 2-minute grace) | The site has not answered for about three checks in a row, or the site check has stopped running. It cannot see a database outage: `/health` answers without one |
 | Failing ticks | The function's error alarm, declared in `mini-app-polis/infra` → email | Ticks failing over a sustained stretch, from any folder; notifies once on the way into ALARM and once back out |
 | Why it failed | Sentry, and the function's log group | Which folder, which request |
 | Work started | Runs channel | One report per tick that queued anything |
 | Work that never finished | The file is still in its folder; each cog's dead-letter alarm | Dispatched again after 6 hours; given up on after 3 |
 
 Each folder is its own invocation, so one broken or slow folder fails only its own tick and cannot spend the others' time.
+
+### The site check
+
+`SITES` in `src/watcher_cog/sites.py` lists the addresses, each with the slug of its check. The checks themselves are in Healthchecks.io, not in Terraform: a 60-second period and a 120-second grace, in the project whose ping key is `HEALTHCHECKS_PING_KEY`. To watch another site, create its check there with a new slug, then add it to `SITES`. Why Healthchecks.io: [ADR-0006](docs/decisions/ADR-0006-site-check-through-healthchecks.md).
+
+A site that is down is logged as a warning and does not fail the invocation, so it never sets off the function's error alarm.
 
 ---
 
@@ -119,9 +127,10 @@ src/watcher_cog/
 ├── handler.py        # Lambda entry point: one tick over the named watcher, or one job
 ├── watcher.py        # one folder: list it, ask for what is there
 ├── jobs.py           # scheduled jobs: asks made on a schedule, not for a folder
+├── sites.py          # the site check: is each public site answering?
 ├── api_trigger.py    # POST the owning cog's runs route
 ├── drive_client.py   # Google Drive listing
-├── heartbeat.py      # Healthchecks.io ping
+├── heartbeat.py      # Healthchecks.io pings
 ├── config.py         # WatcherConfig and the watcher list
 └── main.py           # run a tick locally (--once) or every minute
 ```

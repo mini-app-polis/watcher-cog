@@ -14,6 +14,9 @@ even by accident.
 This is what catches a watcher that has gone quiet rather than failed: a
 disabled schedule, or a function that stopped being invoked, raises no
 error anywhere. Healthchecks fires on absence.
+
+The site check (:mod:`watcher_cog.sites`) pings one check per site the same
+way, by slug, under the project's ping key.
 """
 
 from __future__ import annotations
@@ -36,11 +39,36 @@ def ping() -> None:
     url = os.getenv("HEALTHCHECKS_URL_WATCHER", "").strip()
     if not url:
         return
+    _send(url)
 
+
+def require_ping_key() -> None:
+    """Raise if this environment pings and has no ping key to do it with."""
+    if effect_enabled(Effect.HEALTHCHECKS) and not _ping_key():
+        raise RuntimeError(
+            "Missing required environment variable: HEALTHCHECKS_PING_KEY"
+        )
+
+
+def ping_slug(slug: str) -> None:
+    """Ping the check with this slug, if enabled for this environment."""
+    if not effect_enabled(Effect.HEALTHCHECKS):
+        log.debug("healthcheck ping suppressed (not production) slug=%s", slug)
+        return
+    _send(f"https://hc-ping.com/{_ping_key()}/{slug}")
+
+
+def _ping_key() -> str:
+    return os.getenv("HEALTHCHECKS_PING_KEY", "").strip()
+
+
+def _send(url: str) -> None:
     # no-retry: the next tick is the retry, and a check that misses pings
     # is how Healthchecks reports an outage.
     try:
         response = httpx.get(url, timeout=10)
         response.raise_for_status()
     except Exception as exc:
-        log.error("healthcheck ping failed: %s", exc, exc_info=True)
+        # The type alone: the message and traceback carry the URL, and the URL
+        # is the credential.
+        log.error("healthcheck ping failed: %s", type(exc).__name__)
