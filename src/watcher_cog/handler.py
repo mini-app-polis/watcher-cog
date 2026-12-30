@@ -8,8 +8,8 @@ itself, and each failure is its own error invocation. An event that names
 no folder checks all of them in turn — a hand invocation, or `main.py`.
 
 An event that names a ``job`` instead (``{"job": "<name>"}``) is a
-scheduled job (:mod:`watcher_cog.jobs`): it asks the API once and checks no
-folder.
+scheduled job (:mod:`watcher_cog.jobs`): it asks the API once, or checks that
+the public sites are answering, and checks no folder.
 
 When a check fails, the tick raises after trying everything it was given,
 so the invocation is an error: that is what the function's error alarm

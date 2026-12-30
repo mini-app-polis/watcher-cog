@@ -23,3 +23,4 @@ decision), **Decision** (what change is being made), and
 - [ADR-0003: Polling cadence and idle-interval escalation](./ADR-0003-polling-cadence.md) — superseded by ADR-0005
 - [ADR-0004: Trigger through the API only, and per file for transcription-cog](./ADR-0004-api-trigger-per-file.md) — partially superseded by ADR-0005
 - [ADR-0005: A stateless watcher on a schedule, with the API deduplicating](./ADR-0005-stateless-scheduled-watcher.md)
+- [ADR-0006: The site check alerts through Healthchecks.io](./ADR-0006-site-check-through-healthchecks.md)

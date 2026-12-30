@@ -9,6 +9,9 @@ A ``run`` job asks for a cog's run, which the API puts on that cog's queue;
 what the run does, and whether it writes anything, is the receiving cog's to
 decide. A ``check`` job asks the API to do a piece of work itself, and the
 API answers what it did.
+
+The site check (:mod:`watcher_cog.sites`) is scheduled the same way but asks
+the API for nothing: it looks at the public sites itself.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from typing import Literal
 
 from mini_app_polis import logger as logger_mod
 
-from watcher_cog import api_trigger
+from watcher_cog import api_trigger, sites
 
 log = logger_mod.get_logger()
 
@@ -91,14 +94,18 @@ def run_job(name: str) -> dict[str, object]:
     """Ask for one job and return what it came to, for the invocation log.
 
     A run job returns its queue message id (``message_id``); a check job
-    returns the API's answer (``result``). An unknown name raises
+    returns the API's answer (``result``). The site check returns which sites
+    are up and which are down, and a site that is down does not raise. An
+    unknown name raises
     ``ValueError``, so a schedule that drifts from this table fails loudly
     instead of asking for nothing. A failed ask raises, so the invocation is
     an error the function's alarm counts.
     """
+    if name == sites.JOB_NAME:
+        return sites.check_sites()
     job = JOBS.get(name)
     if job is None:
-        known = ", ".join(sorted(JOBS))
+        known = ", ".join(sorted([*JOBS, sites.JOB_NAME]))
         raise ValueError(f"no job named {name!r} (known: {known})")
     if job.kind == "check":
         result = api_trigger.check(job.api_path, parameters=dict(job.parameters))

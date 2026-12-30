@@ -88,12 +88,13 @@ OPTIONAL_WATCHERS: dict[str, str] = {
 
 
 #: Every name this cog's function is given, with the value in effect when the
-#: name is empty: its own folder ids and heartbeat URL, and the names
+#: name is empty: its own folder ids and Healthchecks values, and the names
 #: miniapppolis-common-utils reads on its behalf.
 _SETTINGS_DEFAULTS: dict[str, str] = {
     "CSV_SOURCE_FOLDER_ID": "",
     "GOOGLE_CREDENTIALS_JSON": "",
     "GOOGLE_DRIVE_VOICE_INBOX_FOLDER_ID": "",
+    "HEALTHCHECKS_PING_KEY": "",
     "HEALTHCHECKS_URL_WATCHER": "",
     "LIVE_HISTORY_FOLDER_ID": "",
     "LOGGING_LEVEL": "INFO",
