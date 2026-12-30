@@ -96,10 +96,9 @@ def run_job(name: str) -> dict[str, object]:
     A run job returns its queue message id (``message_id``); a check job
     returns the API's answer (``result``). The site check returns which sites
     are up and which are down, and a site that is down does not raise. An
-    unknown name raises
-    ``ValueError``, so a schedule that drifts from this table fails loudly
-    instead of asking for nothing. A failed ask raises, so the invocation is
-    an error the function's alarm counts.
+    unknown name raises ``ValueError``, so a schedule that drifts from this
+    table fails loudly instead of asking for nothing. A failed ask raises, so
+    the invocation is an error the function's alarm counts.
     """
     if name == sites.JOB_NAME:
         return sites.check_sites()
