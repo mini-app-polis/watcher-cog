@@ -1,3 +1,13 @@
+# [1.32.0](https://github.com/mini-app-polis/watcher-cog/compare/v1.31.13...v1.32.0) (2026-12-30)
+
+### Bug Fixes
+
+* **review:** address the review's findings on [#376](https://github.com/mini-app-polis/watcher-cog/issues/376) ([4bef2a3](https://github.com/mini-app-polis/watcher-cog/commit/4bef2a3cf56b0083f4bdc62087cbba52b69708b6))
+
+### Features
+
+* **sites:** check every minute that the public sites are answering ([fc6d09d](https://github.com/mini-app-polis/watcher-cog/commit/fc6d09d292f8dd2f9f52865884271d0dcec62a86))
+
 ## [1.31.13](https://github.com/mini-app-polis/watcher-cog/compare/v1.31.12...v1.31.13) (2026-12-28)
 
 ### Bug Fixes
